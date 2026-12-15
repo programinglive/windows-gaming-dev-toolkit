@@ -50,6 +50,18 @@
         '\SIV*'
     )
 
+    # Registry tweaks are backed up before applying and restored by
+    # Restore-Profile.ps1, same as services, startup values, and tasks.
+    RegistryTweaks = @(
+        @{
+            # Show known file extensions in Explorer (0 = show, 1 = hide).
+            Path  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+            Name  = 'HideFileExt'
+            Value = 0
+            Kind  = 'DWord'
+        }
+    )
+
     DevServicePatterns = @(
         'MySQL*'
         'postgresql-*'

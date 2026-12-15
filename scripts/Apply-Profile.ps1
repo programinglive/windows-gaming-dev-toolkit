@@ -17,6 +17,9 @@ Write-Host "Disable services: $($settings.DisableServices -join ', ')"
 Write-Host "Manual services: $($settings.ManualServices -join ', ')"
 Write-Host "Stop services: $($settings.StopServices -join ', ')"
 Write-Host "Scheduled tasks: $($settings.ScheduledTaskPatterns -join ', ')"
+if ($settings.ContainsKey('RegistryTweaks')) {
+    Write-Host "Registry tweaks: $(@($settings.RegistryTweaks).Count)"
+}
 
 if (-not $Apply) {
     Write-Warning 'Preview saja. Tambahkan -Apply untuk membuat backup state dan menerapkan perubahan.'
@@ -38,6 +41,7 @@ $statePath = Join-Path $stateDir "profile-$(Get-Date -Format 'yyyyMMdd-HHmmss').
 $serviceBackup = @()
 $startupBackup = @()
 $taskBackup = @()
+$registryBackup = @()
 
 $allServiceNames = @($settings.DisableServices + $settings.ManualServices + $settings.StopServices | Sort-Object -Unique)
 foreach ($name in $allServiceNames) {
@@ -87,6 +91,14 @@ foreach ($pattern in @($settings.ScheduledTaskPatterns)) {
     }
 }
 
+$registryTweaks = @()
+if ($settings.ContainsKey('RegistryTweaks')) {
+    $registryTweaks = @($settings.RegistryTweaks)
+}
+foreach ($tweak in $registryTweaks) {
+    $registryBackup += Get-RegistryValueBackup -Path $tweak.Path -Name $tweak.Name
+}
+
 $state = [ordered]@{
     CreatedAt = Get-Date
     ComputerName = $env:COMPUTERNAME
@@ -94,6 +106,7 @@ $state = [ordered]@{
     Services = @($serviceBackup | Sort-Object Name -Unique)
     Startup = @($startupBackup | Sort-Object Scope, Name -Unique)
     ScheduledTasks = @($taskBackup | Sort-Object TaskPath, TaskName -Unique)
+    Registry = @($registryBackup | Sort-Object Path, Name -Unique)
 }
 Save-Json -Value $state -Path $statePath -Depth 8
 Write-Host "Rollback state: $statePath" -ForegroundColor Green
@@ -131,6 +144,12 @@ foreach ($entry in @($startupBackup)) {
 foreach ($entry in @($taskBackup | Where-Object WasEnabled)) {
     if ($PSCmdlet.ShouldProcess("$($entry.TaskPath)$($entry.TaskName)", 'Disable scheduled task')) {
         Disable-ScheduledTask -TaskPath $entry.TaskPath -TaskName $entry.TaskName | Out-Null
+    }
+}
+
+foreach ($tweak in $registryTweaks) {
+    if ($PSCmdlet.ShouldProcess("$($tweak.Path)/$($tweak.Name)", "Set registry value $($tweak.Value)")) {
+        Set-RegistryTweak -Path $tweak.Path -Name $tweak.Name -Value $tweak.Value -Kind $tweak.Kind
     }
 }
 

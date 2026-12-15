@@ -17,8 +17,13 @@ if (-not $StatePath) { throw 'Berikan -StatePath atau gunakan -Latest.' }
 $resolved = (Resolve-Path -LiteralPath $StatePath).Path
 $state = Get-Content -Raw -LiteralPath $resolved | ConvertFrom-Json
 
+$registryEntries = @()
+if ($state.PSObject.Properties.Name -contains 'Registry' -and $null -ne $state.Registry) {
+    $registryEntries = @($state.Registry)
+}
+
 Write-Host "State: $resolved" -ForegroundColor Cyan
-Write-Host "Services: $(@($state.Services).Count), startup: $(@($state.Startup).Count), tasks: $(@($state.ScheduledTasks).Count)"
+Write-Host "Services: $(@($state.Services).Count), startup: $(@($state.Startup).Count), tasks: $(@($state.ScheduledTasks).Count), registry: $($registryEntries.Count)"
 
 if (-not $Apply) {
     Write-Warning 'Preview saja. Tambahkan -Apply untuk rollback.'
@@ -46,6 +51,12 @@ foreach ($entry in @($state.Startup)) {
 foreach ($entry in @($state.ScheduledTasks | Where-Object WasEnabled)) {
     if ($PSCmdlet.ShouldProcess("$($entry.TaskPath)$($entry.TaskName)", 'Enable scheduled task')) {
         Enable-ScheduledTask -TaskPath $entry.TaskPath -TaskName $entry.TaskName | Out-Null
+    }
+}
+
+foreach ($entry in $registryEntries) {
+    if ($PSCmdlet.ShouldProcess("$($entry.Path)/$($entry.Name)", 'Restore registry value')) {
+        Restore-RegistryBackup -Backup $entry
     }
 }
 

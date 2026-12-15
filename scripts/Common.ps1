@@ -59,3 +59,70 @@ function Convert-StartMode {
         default { 'Manual' }
     }
 }
+
+function Get-RegistryValueBackup {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Name
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        return [pscustomobject]@{ Path = $Path; Name = $Name; Existed = $false; Value = $null; Kind = $null }
+    }
+
+    $item = Get-Item -LiteralPath $Path
+    $property = (Get-ItemProperty -LiteralPath $Path).PSObject.Properties[$Name]
+    if ($null -eq $property) {
+        return [pscustomobject]@{ Path = $Path; Name = $Name; Existed = $false; Value = $null; Kind = $null }
+    }
+
+    return [pscustomobject]@{
+        Path    = $Path
+        Name    = $Name
+        Existed = $true
+        Value   = $property.Value
+        Kind    = $item.GetValueKind($Name).ToString()
+    }
+}
+
+function Set-RegistryTweak {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        $Value,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('String', 'Binary', 'DWord', 'QWord', 'MultiString', 'ExpandString')]
+        [string]$Kind
+    )
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        New-Item -Path $Path -Force | Out-Null
+    }
+    New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType $Kind -Force | Out-Null
+}
+
+function Restore-RegistryBackup {
+    param(
+        [Parameter(Mandatory)]
+        [object]$Backup
+    )
+
+    if ($Backup.Existed) {
+        if (-not (Test-Path -LiteralPath $Backup.Path)) {
+            New-Item -Path $Backup.Path -Force | Out-Null
+        }
+        New-ItemProperty -LiteralPath $Backup.Path -Name $Backup.Name -Value $Backup.Value -PropertyType $Backup.Kind -Force | Out-Null
+    }
+    else {
+        Remove-ItemProperty -LiteralPath $Backup.Path -Name $Backup.Name -ErrorAction SilentlyContinue
+    }
+}

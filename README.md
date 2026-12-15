@@ -9,7 +9,7 @@ Repo ini dibuat dari investigasi crash nyata pada Windows 11: bugcheck storage/I
 - Tidak menonaktifkan Microsoft Defender, Windows Update, firewall, atau fitur keamanan inti.
 - Tidak menghapus aplikasi Windows secara massal.
 - Tidak menjalankan script internet dengan pola `irm | iex`.
-- Semua optimasi profile membuat backup state lokal sebelum mengubah service, startup, atau scheduled task.
+- Semua optimasi profile membuat backup state lokal sebelum mengubah service, startup, scheduled task, atau nilai registry.
 - Tweak GPU dan virtual display bersifat opsional dan terpisah dari perbaikan utama.
 - Repair disk, update BIOS/firmware, dan driver GPU tetap membutuhkan penilaian hardware masing-masing PC.
 
