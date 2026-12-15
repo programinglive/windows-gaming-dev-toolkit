@@ -12,3 +12,7 @@ jobs:
       - name: Parse all PowerShell scripts
         shell: pwsh
         run: ./tests/Test-Syntax.ps1
+
+      - name: Run registry tweak rollback test
+        shell: pwsh
+        run: ./tests/Test-RegistryTweakRollback.ps1
